@@ -80,18 +80,23 @@ app.post("/api/chat", async (req, res) => {
     const messages = [
       { role: "system", content: prompts.systemPrompt(persona) },
       ...history.map((m) => toApiMessage(m.role, m.content, store.readImage(m.imageUrl), "low")), // 이전 이미지는 저해상도로 (토큰 절약)
-      toApiMessage("user", userInput, image, "auto"),
     ];
+    // [영어 회화] 언어는 코드로 판정해 이번 질문 바로 앞에 지시문으로 넣는다
+    const englishTeacher = session.persona === "english";
+    const english = englishTeacher && prompts.isEnglish(userInput);
+    if (englishTeacher) messages.push({ role: "system", content: prompts.englishTurnInstruction(english) });
+    messages.push(toApiMessage("user", userInput, image, "auto"));
 
     // LLM 호출이 성공한 뒤에 질문과 답변을 함께 저장 (실패하면 아무것도 저장하지 않음)
     const result = await llm.chat(messages, persona.temperature);
+    if (englishTeacher && !english) result.content = prompts.removeCorrection(result.content); // 한국어 질문엔 교정 섹션 제거
     const saved = image ? store.saveImage(image, req.body.imageName) : null; // 이미지는 파일로 저장
     const question = store.addMessage(session.id, { role: "user", content: userInput, ...saved });
     const answer = store.addMessage(session.id, { role: "assistant", content: result.content, tokens: result.tokens });
 
     // [추가 기능] 후속 질문 추천 + 첫 질문이면 제목 자동 생성
     const json = await llm.chatJson(
-      prompts.followUpInstruction(firstMessage),
+      prompts.followUpInstruction(firstMessage, englishTeacher),
       prompts.followUpInput(userInput, !!image, result.content)
     );
     const suggestions = Array.isArray(json?.suggestions) ? json.suggestions.slice(0, 3) : [];

@@ -35,14 +35,16 @@ public class PromptFactory {
     }
 
     /** 후속 질문 추천 (+ 첫 질문이면 제목) 지시문 */
-    public String followUpInstruction(boolean withTitle) {
+    public String followUpInstruction(boolean withTitle, boolean englishPractice) {
         return String.join("\n",
                 "너는 학습용 AI 챗봇의 보조 도우미다. 사용자의 질문과 AI 의 답변을 읽고 아래 JSON 만 출력한다.",
                 "{\"suggestions\": [\"질문1\", \"질문2\", \"질문3\"]" + (withTitle ? ", \"title\": \"제목\"" : "") + "}",
                 "규칙:",
                 "- suggestions : 사용자가 이어서 물어볼 만한 질문 3개. 사용자가 직접 말하는 말투로, 각 30자 이내.",
                 "- 3개는 서로 다른 방향으로 만든다 : ① 더 깊이 이해하기 ② 예제·실습 요청 ③ 실제 활용·응용.",
-                "- 질문은 사용자가 쓴 언어(한국어/영어)와 같은 언어로 만든다.",
+                englishPractice
+                        ? "- 영어 회화 연습용이므로 질문은 항상 쉬운 영어로 만든다."
+                        : "- 질문은 사용자가 쓴 언어(한국어/영어)와 같은 언어로 만든다.",
                 withTitle ? "- title : 대화 주제를 나타내는 15자 이내의 명사형 제목. 따옴표·이모지·마침표 없이." : "");
     }
 
@@ -72,5 +74,47 @@ public class PromptFactory {
     private String abbreviate(String s, int max) {
         if (s == null) return "";
         return s.length() <= max ? s : s.substring(0, max) + "…";
+    }
+
+    // ---------- [영어 회화 페르소나] 언어 판정은 모델에 맡기지 않고 코드로 한다 ----------
+
+    /** 영어 단어 수가 한글이 섞인 단어 수보다 많으면 영어 메시지로 본다 */
+    public boolean isEnglish(String text) {
+        int latin = 0, hangul = 0;
+        for (String w : text.trim().split("\\s+")) {
+            if (w.matches(".*[가-힣ㄱ-ㅎㅏ-ㅣ].*")) hangul++;
+            else if (w.matches(".*[A-Za-z].*")) latin++;
+        }
+        return latin > hangul;
+    }
+
+    /** 이번 질문 바로 앞에 넣는 지시문 (메모리 속 이전 답변보다 우선하도록 가장 마지막에 둔다) */
+    public String englishTurnInstruction(boolean english) {
+        return english
+                ? String.join("\n",
+                "[이번 사용자 메시지 판정 : 영어 (서버가 판정함)]",
+                "- 쉬운 영어 2~4문장으로 답하고 질문 하나로 대화를 이어간다.",
+                "- 마지막에 '✏️ 교정' 섹션을 한국어로 붙여 문법이나 더 자연스러운 표현을 알려준다. 틀린 곳이 없으면 짧게 칭찬한다.")
+                : String.join("\n",
+                "[이번 사용자 메시지 판정 : 한국어 (서버가 판정함)]",
+                "- 이번 답변에는 '✏️ 교정' 섹션을 절대 넣지 않는다. 한국어 문장은 교정 대상이 아니다.",
+                "- '자연스럽다', '잘했다' 같은 한국어 문장에 대한 평가도 하지 않는다.",
+                "- 이전 대화에 교정 섹션이 있었더라도 이번에는 따라 하지 않는다.",
+                "- 질문에는 한국어로 2~3문장만 간단히 답한다.",
+                "- 마지막 줄에서 영어로 다시 물어봐 달라고 부탁하고, 이 질문을 영어로 말하는 예시 한 문장을 보여준다.");
+    }
+
+    /** 안전장치 : 한국어 질문인데도 교정 섹션이 나오면 그 섹션(제목 줄 + 목록)을 지운다 */
+    public String removeCorrection(String answer) {
+        List<String> out = new java.util.ArrayList<>();
+        boolean skipping = false;
+        for (String line : answer.split("\n", -1)) {
+            String t = line.trim();
+            if (t.replaceAll("[#*✏️\\s:]", "").startsWith("교정")) { skipping = true; continue; }
+            if (skipping && (t.isEmpty() || t.matches("^([-*•]|\\d+\\.).*"))) continue;
+            skipping = false;
+            out.add(line);
+        }
+        return String.join("\n", out).trim();
     }
 }

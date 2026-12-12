@@ -71,24 +71,33 @@ public class ChatServiceImpl implements ChatService {
             // 이전 대화의 이미지는 저해상도(low)로 보내 토큰을 절약
             messages.add(toApiMessage(h.getRole(), h.getContent(), imageStorage.readAsDataUrl(h.getImageUrl()), "low"));
         }
+        // [영어 회화] 언어는 코드로 판정해 이번 질문 바로 앞에 지시문으로 넣는다
+        boolean englishTeacher = persona == Persona.ENGLISH;
+        boolean english = englishTeacher && promptFactory.isEnglish(text);
+        if (englishTeacher) {
+            messages.add(Map.of("role", "system", "content", promptFactory.englishTurnInstruction(english)));
+        }
         messages.add(toApiMessage(MessageRole.USER, text, image, "auto"));
 
         // 3) LLM 호출이 성공한 뒤에 질문(이미지는 파일로 저장)과 답변을 저장
         AiResult result = openAiClient.chat(messages, persona.getTemperature());
+        String content = (englishTeacher && !english)
+                ? promptFactory.removeCorrection(result.getContent())   // 한국어 질문엔 교정 섹션 제거
+                : result.getContent();
         String imageUrl = image == null ? null : imageStorage.save(image, System.currentTimeMillis());
         ChatMessage question = messageRepository.save(ChatMessage.builder()
                 .room(room).role(MessageRole.USER).content(text)
                 .imageUrl(imageUrl).imageName(imageUrl == null ? null : imageName(request, imageUrl)).build());
         ChatMessage answer = messageRepository.save(ChatMessage.builder()
                 .room(room).role(MessageRole.ASSISTANT)
-                .content(result.getContent()).tokens(result.getTokens()).build());
+                .content(content).tokens(result.getTokens()).build());
 
         // 4) [추가 기능] 후속 질문 추천 + (첫 질문이면) 대화방 제목 자동 생성
         List<String> suggestions = new ArrayList<>();
         String newTitle = null;
         JsonNode json = openAiClient.chatJson(
-                promptFactory.followUpInstruction(firstMessage),
-                promptFactory.followUpInput(text, image != null, result.getContent()));
+                promptFactory.followUpInstruction(firstMessage, englishTeacher),
+                promptFactory.followUpInput(text, image != null, content));
         if (json != null) {
             json.path("suggestions").forEach(n -> suggestions.add(n.asText()));
             if (firstMessage && json.hasNonNull("title")) newTitle = json.get("title").asText().trim();
