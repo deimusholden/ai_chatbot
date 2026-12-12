@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+
+<th:block th:replace="~{/layout/basic :: setContent(~{this::content} )}">
+
+    <th:block th:fragment="content">
+
+        <h1 class="mt-4 page-title">＋ 새 대화 시작</h1>
+
+        <form th:action="@{/chat/register}" th:method="post" class="register-form">
+            <div class="form-group">
+                <label>대화 제목 <small class="text-muted">(비워두면 첫 질문을 보고 AI 가 자동으로 지어줍니다)</small></label>
+                <input type="text" class="form-control" name="title" placeholder="예) 자바스크립트 반복문 질문">
+            </div>
+
+            <div class="form-group">
+                <label>AI 페르소나 선택</label>
+                <div class="persona-grid">
+                    <label class="persona-card" th:each="p, stat : ${personas}">
+                        <input type="radio" name="persona" th:value="${p.name()}" th:checked="${stat.first}">
+                        <span class="persona-icon" th:text="${p.icon}"></span>
+                        <b th:text="${p.label}"></b>
+                        <small th:text="${p.description}"></small>
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>작성자 이메일</label>
+                <input type="email" class="form-control" name="writerEmail" placeholder="user@example.com" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary">대화 시작하기</button>
+            <a th:href="@{/chat/list}" class="btn btn-outline-secondary">목록</a>
+        </form>
+
+    </th:block>
+
+</th:block>

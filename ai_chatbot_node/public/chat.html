@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 스터디메이트 - Node.js 챗봇</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- ===== 사이드바 : 대화 목록 ===== -->
+  <aside class="sidebar">
+    <div class="brand">🤖 AI 스터디메이트</div>
+
+    <div class="new-chat">
+      <select id="personaSelect" aria-label="페르소나 선택"></select>
+      <button id="newChatBtn" class="btn primary">＋ 새 대화</button>
+    </div>
+
+    <input id="sessionSearch" class="search" placeholder="🔍 대화 검색">
+    <ul id="sessionList" class="session-list"></ul>
+
+    <div class="sidebar-foot">
+      <span id="statusBadge" class="badge">AI 연결 확인 중…</span>
+      <div>Node.js · express · OpenAI</div>
+    </div>
+  </aside>
+
+  <!-- ===== 대화 영역 ===== -->
+  <main class="chat">
+    <header class="chat-header">
+      <span id="personaAvatar" class="avatar big">🎓</span>
+      <div class="title-box">
+        <div id="chatTitle" class="chat-title" title="더블클릭해서 제목 수정">새 대화</div>
+        <div id="chatSub" class="chat-sub">AI 튜터</div>
+      </div>
+      <div class="tools">
+        <button id="summaryBtn" class="btn ghost" title="AI 대화 요약">🧠 요약</button>
+        <button id="exportBtn" class="btn ghost" title="Markdown 파일로 내보내기">⬇ 내보내기</button>
+        <button id="ttsBtn" class="btn ghost" title="AI 답변 읽어주기">🔇 읽기</button>
+        <button id="themeBtn" class="btn ghost" title="다크 모드">🌙</button>
+        <button id="deleteBtn" class="btn ghost danger" title="대화 삭제">🗑</button>
+      </div>
+    </header>
+
+    <div id="summaryBar" class="summary-bar" hidden></div>
+
+    <section id="messages" class="messages">
+      <div class="empty">
+        <div class="big-icon">💬</div>
+        <p>왼쪽에서 페르소나를 고르고 <b>＋ 새 대화</b>를 눌러 시작하세요.</p>
+        <p class="hint">📎 이미지 첨부 · 🎤 음성 입력 · 이미지를 끌어다 놓거나 붙여넣기(Ctrl+V)도 됩니다.</p>
+      </div>
+    </section>
+
+    <div id="suggestions" class="suggestions"></div>
+
+    <div id="preview" class="preview" hidden>
+      <img id="previewImg" alt="첨부 이미지 미리보기">
+      <button id="removeImg" class="x" title="첨부 취소">✕</button>
+    </div>
+
+    <footer class="input-bar">
+      <label class="icon-btn" title="이미지 첨부">📎<input id="fileInput" type="file" accept="image/*" hidden></label>
+      <button id="micBtn" class="icon-btn" title="음성 입력">🎤</button>
+      <textarea id="userInput" rows="1" placeholder="메시지를 입력하세요 (Enter 전송 / Shift+Enter 줄바꿈)"></textarea>
+      <button id="sendBtn" class="btn primary send">보내기</button>
+    </footer>
+
+    <div id="dropZone" class="drop-zone" hidden>여기에 이미지를 놓으세요 🖼️</div>
+  </main>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="/js/util.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/view.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>

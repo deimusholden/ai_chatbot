@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+
+<th:block th:replace="~{/layout/basic :: setContent(~{this::content} )}">
+
+    <th:block th:fragment="content">
+
+        <div class="room-layout">
+
+            <!-- ===== 대화 영역 ===== -->
+            <section class="chat-panel">
+                <header class="chat-header">
+                    <span class="persona-avatar" th:text="${dto.personaIcon}">🎓</span>
+                    <div>
+                        <div class="chat-title" id="roomTitle" th:text="${dto.title}">대화 제목</div>
+                        <div class="chat-sub" th:text="${dto.personaLabel} + ' 와(과) 대화 중'">AI 튜터</div>
+                    </div>
+                </header>
+
+                <div class="chat-body" id="chatBody">
+                    <div class="chat-empty" id="chatEmpty">
+                        <div class="big" th:text="${dto.personaIcon}">🎓</div>
+                        <p>무엇이든 물어보세요. 📎 버튼으로 이미지를 첨부하면 이미지에 대해서도 질문할 수 있어요.</p>
+                    </div>
+                </div>
+
+                <!-- [추가 기능] 후속 질문 추천 -->
+                <div class="suggestions" id="suggestions"></div>
+
+                <!-- 이미지 미리보기 -->
+                <div class="image-preview" id="imagePreview" style="display:none">
+                    <img id="previewImg" alt="첨부 이미지 미리보기">
+                    <button type="button" class="btn btn-sm btn-light" id="removeImage">✕</button>
+                </div>
+
+                <footer class="chat-input">
+                    <label class="btn btn-light attach-btn" title="이미지 첨부">📎
+                        <input type="file" id="imageInput" accept="image/*" hidden>
+                    </label>
+                    <textarea id="messageInput" rows="1" placeholder="메시지를 입력하세요 (Enter 전송, Shift+Enter 줄바꿈)"></textarea>
+                    <button type="button" class="btn btn-primary send-btn" id="sendBtn">보내기</button>
+                </footer>
+            </section>
+
+            <!-- ===== 정보 패널 ===== -->
+            <aside class="info-panel">
+                <h6>대화방 정보</h6>
+                <dl>
+                    <dt>번호</dt><dd th:text="${dto.rno}"></dd>
+                    <dt>페르소나</dt><dd th:text="${dto.personaIcon + ' ' + dto.personaLabel}"></dd>
+                    <dt>작성자</dt><dd th:text="${dto.writerName + ' (' + dto.writerEmail + ')'}"></dd>
+                    <dt>메시지 수</dt><dd id="msgCount" th:text="${dto.messageCount}"></dd>
+                    <dt>누적 토큰</dt><dd id="tokenCount" th:text="${dto.totalTokens}"></dd>
+                    <dt>생성일</dt><dd th:text="${#temporals.format(dto.regDate, 'yyyy/MM/dd HH:mm')}"></dd>
+                </dl>
+
+                <h6>🧠 AI 대화 요약</h6>
+                <div class="summary-box" id="summaryBox" th:text="${dto.summary != null} ? ${dto.summary} : '요약 버튼을 누르면 AI 가 대화를 3줄로 정리합니다.'"></div>
+                <button type="button" class="btn btn-outline-primary btn-sm btn-block" id="summaryBtn">대화 요약하기</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm btn-block" id="exportBtn">대화 내보내기 (.md)</button>
+
+                <div class="mt-3">
+                    <a th:href="@{/chat/modify(rno = ${dto.rno}, page=${requestDTO.page}, type=${requestDTO.type}, keyword =${requestDTO.keyword})}"
+                       class="btn btn-sm btn-warning">수정</a>
+                    <a th:href="@{/chat/list(page=${requestDTO.page} , type=${requestDTO.type}, keyword =${requestDTO.keyword})}"
+                       class="btn btn-sm btn-info">목록</a>
+                </div>
+            </aside>
+        </div>
+
+        <script th:inline="javascript">
+            var ROOM = {
+                rno: [[${dto.rno}]],
+                title: [[${dto.title}]],
+                personaIcon: [[${dto.personaIcon}]]
+            };
+        </script>
+        <script th:src="@{/js/chat.js}"></script>
+
+    </th:block>
+
+</th:block>
